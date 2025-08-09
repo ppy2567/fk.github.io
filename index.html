@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>图片叠加效果叠叠乐-仅供娱乐-疯狂系列-(感谢图片提供阿条同学）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: manipulation;
+        }
+        
+        body {
+            background: #f5f5f5;
+            padding: 10px;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        label {
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        
+        input[type="number"], input[type="text"] {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        button {
+            padding: 5px 10px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        .canvas-container {
+            position: relative;
+            border: 2px dashed #ccc;
+            background: white;
+            overflow: hidden;
+            margin-bottom: 10px;
+            width: 100%;
+            height: 300px;
+            touch-action: none;
+        }
+        
+        .image-wrapper {
+            position: absolute;
+            cursor: move;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            touch-action: none;
+            user-select: none;
+        }
+        
+        .image-wrapper.active {
+            border-color: #4CAF50;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+        
+        .image-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+            pointer-events: none;
+        }
+        
+        .resize-handle {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #4CAF50;
+            right: 0;
+            bottom: 0;
+            cursor: nwse-resize;
+            z-index: 10;
+            border-radius: 50%;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 0.8rem;
+        }
+        
+        .status {
+            font-size: 0.7rem;
+            color: #666;
+            text-align: center;
+            margin-top: 8px;
+        }
+        
+        /* 默认图片库样式 */
+        .library-container {
+            display: none;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 6px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        .library-tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 6px;
+            overflow-x: auto;
+        }
+        
+        .library-tab {
+            padding: 5px 10px;
+            cursor: pointer;
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 4px;
+            border-radius: 4px 4px 0 0;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+        
+        .library-tab.active {
+            background: white;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+        }
+        
+        .library-content {
+            display: none;
+        }
+        
+        .library-content.active {
+            display: block;
+        }
+        
+        .library-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+            gap: 6px;
+        }
+        
+        .library-image {
+            cursor: pointer;
+            border: 1px solid #ddd;
+            padding: 3px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .library-image:hover {
+            border-color: #4CAF50;
+            transform: scale(1.05);
+        }
+        
+        .library-image img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .library-image .name {
+            font-size: 0.6rem;
+            text-align: center;
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* 磁吸和对称线设置 */
+        .snap-settings {
+            margin-top: 8px;
+            padding: 6px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .snap-settings label {
+            margin-right: 8px;
+            white-space: nowrap;
+        }
+        
+        /* 对称线样式 */
+        .guide-line {
+            position: absolute;
+            background-color: rgba(255, 0, 0, 0.5);
+            z-index: 100;
+            pointer-events: none;
+        }
+        
+        .guide-line.horizontal {
+            width: 100%;
+            height: 1px;
+            left: 0;
+            cursor: ns-resize;
+            pointer-events: auto;
+        }
+        
+        .guide-line.vertical {
+            width: 1px;
+            height: 100%;
+            top: 0;
+            cursor: ew-resize;
+            pointer-events: auto;
+        }
+        
+        /* 图片操作按钮 */
+        .image-actions {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            display: none;
+            gap: 4px;
+            z-index: 1000;
+        }
+        
+        .image-wrapper.active .image-actions {
+            display: flex;
+        }
+        
+        .image-actions button {
+            padding: 3px 6px;
+            font-size: 0.7rem;
+        }
+        
+        /* 移动设备优化 */
+        @media (min-width: 768px) {
+            .canvas-container {
+                height: 400px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .controls {
+                gap: 8px;
+            }
+            
+            .control-group {
+                gap: 8px;
+            }
+            
+            input[type="number"], input[type="text"] {
+                width: 70px;
+                padding: 6px;
+            }
+            
+            button {
+                padding: 6px 12px;
+            }
+            
+            .resize-handle {
+                width: 15px;
+                height: 15px;
+            }
+        }
+        
+        /* 新增分类表单 */
+        .add-category-form {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .add-category-form input {
+            flex: 1;
+            min-width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>图片叠加效果叠叠乐-仅供娱乐-疯狂系列</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="canvasWidth">画布宽:</label>
+                <input type="number" id="canvasWidth" value="800" min="100">
+                <span>px</span>
+            </div>
+            
+            <div class="control-group">
+                <label for="canvasHeight">画布高:</label>
+                <input type="number" id="canvasHeight" value="600" min="100">
+                <span>px</span>
+            </div>
+            
+            <button id="updateCanvasBtn">更新画布</button>
+            <button id="uploadBtn">上传图片</button>
+            <button id="defaultImagesBtn">图片库</button>
+            <button id="resetBtn">重置</button>
+            <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
+            <input type="file" id="libraryUploadInput" accept="image/*" multiple style="display: none;">
+        </div>
+        
+        <!-- 磁吸和对称线设置 -->
+        <div class="snap-settings">
+            <div class="control-group">
+                <label><input type="checkbox" id="snapToggle" checked> 磁吸</label>
+                <label><input type="checkbox" id="showGuidesToggle"> 对称线</label>
+                <label for="snapDistance">距离:</label>
+                <input type="number" id="snapDistance" value="10" min="1" max="50">
+                <span>px</span>
+            </div>
+        </div>
+        
+        <div class="canvas-container" id="canvasContainer">
+            <div class="empty-state">
+                <p>上传图片后，可以拖动和调整大小</p>
+                <p>可以重复导入同名文件，按DEL键删除选中图片</p>
+            </div>
+        </div>
+        
+        <!-- 默认图片库 -->
+        <div class="library-container" id="libraryContainer">
+            <div class="library-tabs" id="libraryTabs"></div>
+            <div id="libraryContents"></div>
+            
+            <div class="add-category-form">
+                <input type="text" id="newCategoryName" placeholder="新分类名称">
+                <button id="addCategoryBtn">添加分类</button>
+                <button id="uploadToLibraryBtn">上传到库</button>
+            </div>
+        </div>
+        
+        <div class="status" id="status">
+            就绪。可以重复导入同名文件，选中图片后按DEL键可删除
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvasContainer = document.getElementById('canvasContainer');
+            const canvasWidth = document.getElementById('canvasWidth');
+            const canvasHeight = document.getElementById('canvasHeight');
+            const updateCanvasBtn = document.getElementById('updateCanvasBtn');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const defaultImagesBtn = document.getElementById('defaultImagesBtn');
+            const fileInput = document.getElementById('fileInput');
+            const libraryUploadInput = document.getElementById('libraryUploadInput');
+            const resetBtn = document.getElementById('resetBtn');
+            const status = document.getElementById('status');
+            const libraryContainer = document.getElementById('libraryContainer');
+            const libraryTabs = document.getElementById('libraryTabs');
+            const libraryContents = document.getElementById('libraryContents');
+            const snapToggle = document.getElementById('snapToggle');
+            const showGuidesToggle = document.getElementById('showGuidesToggle');
+            const snapDistance = document.getElementById('snapDistance');
+            const newCategoryName = document.getElementById('newCategoryName');
+            const addCategoryBtn = document.getElementById('addCategoryBtn');
+            const uploadToLibraryBtn = document.getElementById('uploadToLibraryBtn');
+            
+            let images = [];
+            let activeImage = null;
+            let isDragging = false;
+            let isResizing = false;
+            let isDraggingGuide = false;
+            let startX, startY, startWidth, startHeight, startLeft, startTop;
+            let horizontalGuide = null;
+            let verticalGuide = null;
+            let guideX = 0.5; // 垂直对称线位置比例 (0-1)
+            let guideY = 0.5; // 水平对称线位置比例 (0-1)
+            
+            // 默认图片库数据
+            let defaultImages = {
+                '小目录': [
+                     {name: '1', url: 'https://i.postimg.cc/W4z9XLs4/20250808164405.png'},
+                    {name: '2', url: 'https://i.postimg.cc/Z5Kj5tBL/20250808164406.png'},
+                    {name: '3', url: 'https://i.postimg.cc/7Zs9CsSr/202508081644092.png'},
+                    {name: '4', url: 'https://i.postimg.cc/bvZT1xRD/202508081644093.png'},
+                    {name: '5', url: 'https://i.postimg.cc/tCz2bCTT/202508081644094.png'},
+                    {name: '6', url: 'https://i.postimg.cc/LsGVDJyy/202508081644095.png'},
+                    {name: '7', url: 'https://i.postimg.cc/50vSRfTf/202508081644096.png'},
+                    {name: '8', url: 'https://i.postimg.cc/FsvDwJh8/20250808164410.png'},
+                    {name: '9', url: 'https://i.postimg.cc/Kj2DXdhB/202508081644101.png'},
+                    {name: '10', url: 'https://i.postimg.cc/5ySqfnfG/202508081644102.png'},
+                    {name: '11', url: 'https://i.postimg.cc/3xRCHXVS/202508081644103.png'},
+                    {name: '12', url: 'https://i.postimg.cc/rpR1D885/202508081644104.png'},
+                    {name: '13', url: 'https://i.postimg.cc/d18G94Z1/202508081644105.png'},
+                    {name: '14', url: 'https://i.postimg.cc/xjM6sPVL/20250808164411.png'},
+                    {name: '15', url: 'https://i.postimg.cc/Hnw3VT96/20250808165537.png'},
+                    {name: '16', url: 'https://i.postimg.cc/GtKYWtQn/202508081655371.png'},
+
+
+                ],
+
+
+
+                '大目录': [
+                      {name: '大01', url: 'https://i.postimg.cc/C5nWbnDr/20250808164405.png'},
+                      {name: '大02', url: 'https://i.postimg.cc/y8K8Y7CC/20250808164407.png'},
+                      {name: '大03', url: 'https://i.postimg.cc/tTsXmTWW/20250808164408.png'},
+                      {name: '大04', url: 'https://i.postimg.cc/MGKZVtGs/202508081644081.png'},
+                     {name: '大05', url: 'https://i.postimg.cc/1zCmH6ny/20250808164409.png'},
+                     {name: '大06', url: 'https://i.postimg.cc/gcf0QvMJ/202508081644091.png'},
+                    {name: '大07', url: 'https://i.postimg.cc/PfLxS6Q9/202508081644092.png'},
+                      {name: '大08', url: 'https://i.postimg.cc/XXMtLNkj/202508081644093.png'},
+
+                ]
+            };
+            
+            // 初始化画布大小
+            updateCanvasSize();
+            
+            // 初始化默认图片库
+            initDefaultImageLibrary();
+            
+            // 更新画布大小
+            updateCanvasBtn.addEventListener('click', updateCanvasSize);
+            
+            // 上传图片到画布
+            uploadBtn.addEventListener('click', function() {
+                fileInput.value = ''; // 清除之前的文件选择，允许重复选择相同文件
+                fileInput.click();
+            });
+            
+            // 上传图片到库
+            uploadToLibraryBtn.addEventListener('click', function() {
+                libraryUploadInput.value = '';
+                libraryUploadInput.click();
+            });
+            
+            // 显示/隐藏默认图片库
+            defaultImagesBtn.addEventListener('click', function() {
+                libraryContainer.style.display = libraryContainer.style.display === 'none' ? 'block' : 'none';
+            });
+            
+            // 上传图片到画布处理
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    Array.from(e.target.files).forEach(file => {
+                        if (!file.type.match('image.*')) return;
+                        
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            // 为每个文件创建唯一ID，即使文件名相同
+                            const uniqueId = Date.now() + Math.random().toString(36).substr(2, 9);
+                            addImageToCanvas(e.target.result, file.name, uniqueId);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            });
+            
+            // 上传图片到库处理
+            libraryUploadInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    const activeTab = document.querySelector('.library-tab.active');
+                    if (!activeTab) return;
+                    
+                    const category = activeTab.dataset.category;
+                    
+                    Array.from(e.target.files).forEach(file => {
+                        if (!file.type.match('image.*')) return;
+                        
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            // 添加到默认图片库
+                            if (!defaultImages[category]) {
+                                defaultImages[category] = [];
+                            }
+                            
+                            defaultImages[category].push({
+                                name: file.name,
+                                url: e.target.result
+                            });
+                            
+                            // 重新初始化图片库
+                            initDefaultImageLibrary();
+                            updateStatus(`图片已添加到分类: ${category}`);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            });
+            
+            // 添加新分类
+            addCategoryBtn.addEventListener('click', function() {
+                const categoryName = newCategoryName.value.trim();
+                if (categoryName && !defaultImages[categoryName]) {
+                    defaultImages[categoryName] = [];
+                    initDefaultImageLibrary();
+                    newCategoryName.value = '';
+                    updateStatus(`已添加新分类: ${categoryName}`);
+                }
+            });
+            
+            // 重置画布
+            resetBtn.addEventListener('click', function() {
+                if (confirm('确定要清空所有图片吗？')) {
+                    images.forEach(img => img.element.remove());
+                    images = [];
+                    activeImage = null;
+                    
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'empty-state';
+                    emptyState.innerHTML = `
+                        <p>上传图片后，可以拖动和调整大小</p>
+                        <p>可以重复导入同名文件，按DEL键删除选中图片</p>
+                    `;
+                    
+                    canvasContainer.innerHTML = '';
+                    canvasContainer.appendChild(emptyState);
+                    updateStatus('画布已重置');
+                }
+            });
+            
+            // 显示/隐藏对称线
+            showGuidesToggle.addEventListener('change', function() {
+                if (this.checked) {
+                    createGuideLines();
+                } else {
+                    removeGuideLines();
+                }
+            });
+            
+            // 键盘事件 - 删除选中图片
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Delete' && activeImage) {
+                    deleteImage(activeImage);
+                    updateStatus('图片已删除');
+                }
+            });
+            
+            // 更新画布大小
+            function updateCanvasSize() {
+                const width = parseInt(canvasWidth.value);
+                const height = parseInt(canvasHeight.value);
+                
+                if (width >= 100 && height >= 100) {
+                    canvasContainer.style.width = `${width}px`;
+                    canvasContainer.style.height = `${height}px`;
+                    updateStatus(`画布大小已更新: ${width}×${height}px`);
+                    
+                    // 如果对称线已显示，更新它们的位置
+                    if (showGuidesToggle.checked) {
+                        createGuideLines();
+                    }
+                } else {
+                    alert('画布大小至少为100×100像素');
+                }
+            }
+            
+            // 添加图片到画布
+            function addImageToCanvas(src, name, uniqueId) {
+                // 移除空状态提示
+                const emptyState = canvasContainer.querySelector('.empty-state');
+                if (emptyState) {
+                    emptyState.remove();
+                }
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'image-wrapper';
+                wrapper.dataset.uniqueId = uniqueId; // 为每个图片元素添加唯一标识
+                
+                const img = new Image();
+                img.src = src;
+                img.title = name;
+                
+                // 创建调整大小手柄
+                const resizeHandle = document.createElement('div');
+                resizeHandle.className = 'resize-handle';
+                
+                // 创建操作按钮
+                const actions = document.createElement('div');
+                actions.className = 'image-actions';
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '删除';
+                deleteBtn.style.background = '#f44336';
+                deleteBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    deleteImage(wrapper);
+                });
+                
+                actions.appendChild(deleteBtn);
+                wrapper.appendChild(actions);
+                wrapper.appendChild(img);
+                wrapper.appendChild(resizeHandle);
+                
+                // 初始大小（保持图片原始比例）
+                img.onload = function() {
+                    const aspectRatio = img.naturalWidth / img.naturalHeight;
+                    const maxWidth = Math.min(canvasContainer.offsetWidth * 0.5, img.naturalWidth);
+                    const width = maxWidth;
+                    const height = width / aspectRatio;
+                    
+                    wrapper.style.width = `${width}px`;
+                    wrapper.style.height = `${height}px`;
+                    
+                    // 随机位置，确保在画布内
+                    const maxX = canvasContainer.offsetWidth - width;
+                    const maxY = canvasContainer.offsetHeight - height;
+                    wrapper.style.left = `${Math.max(0, Math.random() * maxX)}px`;
+                    wrapper.style.top = `${Math.max(0, Math.random() * maxY)}px`;
+                    
+                    // 存储图片数据
+                    const imageData = {
+                        element: wrapper,
+                        imgElement: img,
+                        src: src,
+                        name: name,
+                        uniqueId: uniqueId,
+                        x: parseInt(wrapper.style.left),
+                        y: parseInt(wrapper.style.top),
+                        width: width,
+                        height: height
+                    };
+                    images.push(imageData);
+                    
+                    // 绑定事件
+                    bindDragEvents(wrapper);
+                    bindResizeEvents(resizeHandle, wrapper);
+                    
+                    // 点击选中图片
+                    wrapper.addEventListener('mousedown', function(e) {
+                        if (e.target !== resizeHandle && e.target !== deleteBtn) {
+                            e.preventDefault();
+                            setActiveImage(wrapper);
+                        }
+                    });
+                    
+                    // 触摸事件支持
+                    wrapper.addEventListener('touchstart', function(e) {
+                        if (e.target !== resizeHandle && e.target !== deleteBtn) {
+                            e.preventDefault();
+                            setActiveImage(wrapper);
+                        }
+                    }, { passive: false });
+                    
+                    updateStatus(`已添加图片: ${name} (ID: ${uniqueId})`);
+                };
+                
+                // 添加到画布
+                canvasContainer.appendChild(wrapper);
+            }
+            
+            // 绑定拖动事件
+            function bindDragEvents(element) {
+                element.addEventListener('mousedown', startDrag);
+                element.addEventListener('touchstart', touchStartDrag, { passive: false });
+                
+                function startDrag(e) {
+                    if (e.target.className === 'resize-handle' || e.target.tagName === 'BUTTON') return;
+                    
+                    e.preventDefault();
+                    isDragging = true;
+                    setActiveImage(element);
+                    
+                    // 记录初始位置
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startLeft = parseInt(element.style.left);
+                    startTop = parseInt(element.style.top);
+                    
+                    // 绑定移动和结束事件
+                    document.addEventListener('mousemove', drag);
+                    document.addEventListener('mouseup', endDrag);
+                }
+                
+                function touchStartDrag(e) {
+                    if (e.target.className === 'resize-handle' || e.target.tagName === 'BUTTON') return;
+                    
+                    e.preventDefault();
+                    isDragging = true;
+                    setActiveImage(element);
+                    
+                    // 记录初始位置
+                    const touch = e.touches[0];
+                    startX = touch.clientX;
+                    startY = touch.clientY;
+                    startLeft = parseInt(element.style.left);
+                    startTop = parseInt(element.style.top);
+                    
+                    // 绑定移动和结束事件
+                    document.addEventListener('touchmove', touchDrag, { passive: false });
+                    document.addEventListener('touchend', touchEndDrag);
+                }
+                
+                function drag(e) {
+                    if (!isDragging) return;
+                    
+                    e.preventDefault();
+                    handleDrag(e.clientX, e.clientY);
+                }
+                
+                function touchDrag(e) {
+                    if (!isDragging) return;
+                    
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    handleDrag(touch.clientX, touch.clientY);
+                }
+                
+                function handleDrag(clientX, clientY) {
+                    // 计算移动距离
+                    let dx = clientX - startX;
+                    let dy = clientY - startY;
+                    
+                    // 计算新位置
+                    let newLeft = startLeft + dx;
+                    let newTop = startTop + dy;
+                    
+                    // 如果启用磁吸，检查是否需要吸附
+                    if (snapToggle.checked) {
+                        const snapDist = parseInt(snapDistance.value);
+                        const elementWidth = element.offsetWidth;
+                        const elementHeight = element.offsetHeight;
+                        const containerRect = canvasContainer.getBoundingClientRect();
+                        
+                        // 检查是否靠近对称线
+                        if (showGuidesToggle.checked) {
+                            // 垂直对称线检查
+                            const guideLineX = containerRect.width * guideX;
+                            if (Math.abs(newLeft + elementWidth / 2 - guideLineX) < snapDist) {
+                                newLeft = guideLineX - elementWidth / 2;
+                            }
+                            
+                            // 水平对称线检查
+                            const guideLineY = containerRect.height * guideY;
+                            if (Math.abs(newTop + elementHeight / 2 - guideLineY) < snapDist) {
+                                newTop = guideLineY - elementHeight / 2;
+                            }
+                        }
+                        
+                        // 检查是否靠近边缘
+                        if (newLeft < snapDist) newLeft = 0;
+                        if (newTop < snapDist) newTop = 0;
+                        if (containerRect.width - (newLeft + elementWidth) < snapDist) {
+                            newLeft = containerRect.width - elementWidth;
+                        }
+                        if (containerRect.height - (newTop + elementHeight) < snapDist) {
+                            newTop = containerRect.height - elementHeight;
+                        }
+                        
+                        // 检查是否靠近其他图片
+                        images.forEach(img => {
+                            if (img.element !== element) {
+                                const imgRect = img.element.getBoundingClientRect();
+                                const imgLeft = img.x;
+                                const imgTop = img.y;
+                                const imgWidth = img.width;
+                                const imgHeight = img.height;
+                                
+                                // 左边缘对齐
+                                if (Math.abs(newLeft - (imgLeft + imgWidth)) < snapDist) {
+                                    newLeft = imgLeft + imgWidth;
+                                }
+                                // 右边缘对齐
+                                if (Math.abs(newLeft + elementWidth - imgLeft) < snapDist) {
+                                    newLeft = imgLeft - elementWidth;
+                                }
+                                // 上边缘对齐
+                                if (Math.abs(newTop - (imgTop + imgHeight)) < snapDist) {
+                                    newTop = imgTop + imgHeight;
+                                }
+                                // 下边缘对齐
+                                if (Math.abs(newTop + elementHeight - imgTop) < snapDist) {
+                                    newTop = imgTop - elementHeight;
+                                }
+                                // 水平中心对齐
+                                if (Math.abs(newLeft + elementWidth / 2 - (imgLeft + imgWidth / 2)) < snapDist) {
+                                    newLeft = imgLeft + imgWidth / 2 - elementWidth / 2;
+                                }
+                                // 垂直中心对齐
+                                if (Math.abs(newTop + elementHeight / 2 - (imgTop + imgHeight / 2)) < snapDist) {
+                                    newTop = imgTop + imgHeight / 2 - elementHeight / 2;
+                                }
+                            }
+                        });
+                    }
+                    
+                    // 限制在容器范围内
+                    const containerRect = canvasContainer.getBoundingClientRect();
+                    const maxX = containerRect.width - element.offsetWidth;
+                    const maxY = containerRect.height - element.offsetHeight;
+                    
+                    element.style.left = `${Math.max(0, Math.min(maxX, newLeft))}px`;
+                    element.style.top = `${Math.max(0, Math.min(maxY, newTop))}px`;
+                    
+                    // 更新数据
+                    const index = images.findIndex(img => img.uniqueId === element.dataset.uniqueId);
+                    if (index !== -1) {
+                        images[index].x = newLeft;
+                        images[index].y = newTop;
+                    }
+                }
+                
+                function endDrag() {
+                    isDragging = false;
+                    document.removeEventListener('mousemove', drag);
+                    document.removeEventListener('mouseup', endDrag);
+                }
+                
+                function touchEndDrag() {
+                    isDragging = false;
+                    document.removeEventListener('touchmove', touchDrag);
+                    document.removeEventListener('touchend', touchEndDrag);
+                }
+            }
+            
+            // 绑定调整大小事件
+            function bindResizeEvents(handle, wrapper) {
+                handle.addEventListener('mousedown', startResize);
+                handle.addEventListener('touchstart', touchStartResize, { passive: false });
+                
+                function startResize(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    isResizing = true;
+                    setActiveImage(wrapper);
+                    
+                    // 记录初始尺寸和位置
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    startWidth = parseInt(wrapper.style.width);
+                    startHeight = parseInt(wrapper.style.height);
+                    startLeft = parseInt(wrapper.style.left);
+                    startTop = parseInt(wrapper.style.top);
+                    
+                    // 绑定移动和结束事件
+                    document.addEventListener('mousemove', resize);
+                    document.addEventListener('mouseup', endResize);
+                }
+                
+                function touchStartResize(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    isResizing = true;
+                    setActiveImage(wrapper);
+                    
+                    // 记录初始尺寸和位置
+                    const touch = e.touches[0];
+                    startX = touch.clientX;
+                    startY = touch.clientY;
+                    startWidth = parseInt(wrapper.style.width);
+                    startHeight = parseInt(wrapper.style.height);
+                    startLeft = parseInt(wrapper.style.left);
+                    startTop = parseInt(wrapper.style.top);
+                    
+                    // 绑定移动和结束事件
+                    document.addEventListener('touchmove', touchResize, { passive: false });
+                    document.addEventListener('touchend', touchEndResize);
+                }
+                
+                function resize(e) {
+                    if (!isResizing) return;
+                    e.preventDefault();
+                    handleResize(e.clientX, e.clientY);
+                }
+                
+                function touchResize(e) {
+                    if (!isResizing) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    handleResize(touch.clientX, touch.clientY);
+                }
+                
+                function handleResize(clientX, clientY) {
+                    // 计算新尺寸
+                    const dx = clientX - startX;
+                    const dy = clientY - startY;
+                    
+                    // 计算对角线距离作为尺寸变化
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const directionX = dx > 0 ? 1 : -1;
+                    const directionY = dy > 0 ? 1 : -1;
+                    const newWidth = Math.max(50, startWidth + distance * directionX);
+                    
+                    // 保持图片原始比例
+                    const img = wrapper.querySelector('img');
+                    const aspectRatio = img.naturalWidth / img.naturalHeight;
+                    const newHeight = newWidth / aspectRatio;
+                    
+                    wrapper.style.width = `${newWidth}px`;
+                    wrapper.style.height = `${newHeight}px`;
+                    
+                    // 更新位置以保持右下角固定
+                    const deltaWidth = newWidth - startWidth;
+                    const deltaHeight = newHeight - startHeight;
+                    wrapper.style.left = `${startLeft - deltaWidth}px`;
+                    wrapper.style.top = `${startTop - deltaHeight}px`;
+                    
+                    // 更新数据
+                    const index = images.findIndex(img => img.uniqueId === wrapper.dataset.uniqueId);
+                    if (index !== -1) {
+                        images[index].width = newWidth;
+                        images[index].height = newHeight;
+                        images[index].x = startLeft - deltaWidth;
+                        images[index].y = startTop - deltaHeight;
+                    }
+                }
+                
+                function endResize() {
+                    isResizing = false;
+                    document.removeEventListener('mousemove', resize);
+                    document.removeEventListener('mouseup', endResize);
+                }
+                
+                function touchEndResize() {
+                    isResizing = false;
+                    document.removeEventListener('touchmove', touchResize);
+                    document.removeEventListener('touchend', touchEndResize);
+                }
+            }
+            
+            // 设置当前激活的图片
+            function setActiveImage(element) {
+                // 移除所有激活状态
+                document.querySelectorAll('.image-wrapper').forEach(el => {
+                    el.classList.remove('active');
+                });
+                
+                if (element) {
+                    element.classList.add('active');
+                    activeImage = element;
+                    const imgTitle = element.querySelector('img').title;
+                    const uniqueId = element.dataset.uniqueId;
+                    updateStatus(`选中图片: ${imgTitle} (ID: ${uniqueId})`);
+                }
+            }
+            
+            // 删除图片
+            function deleteImage(element) {
+                const uniqueId = element.dataset.uniqueId;
+                element.remove();
+                images = images.filter(img => img.uniqueId !== uniqueId);
+                
+                // 如果没有图片了，显示空状态
+                if (images.length === 0) {
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'empty-state';
+                    emptyState.innerHTML = `
+                        <p>上传图片后，可以拖动和调整大小</p>
+                        <p>可以重复导入同名文件，按DEL键删除选中图片</p>
+                    `;
+                    canvasContainer.appendChild(emptyState);
+                }
+                
+                activeImage = null;
+            }
+            
+            // 更新状态信息
+            function updateStatus(message) {
+                status.textContent = message;
+            }
+            
+            // 点击画布空白处取消选择
+            canvasContainer.addEventListener('click', function(e) {
+                if (e.target === canvasContainer) {
+                    setActiveImage(null);
+                    updateStatus('已取消选择');
+                }
+            });
+            
+            // 触摸事件取消选择
+            canvasContainer.addEventListener('touchend', function(e) {
+                if (e.target === canvasContainer) {
+                    setActiveImage(null);
+                    updateStatus('已取消选择');
+                }
+            }, { passive: false });
+            
+            // 初始化默认图片库
+            function initDefaultImageLibrary() {
+                libraryTabs.innerHTML = '';
+                libraryContents.innerHTML = '';
+                
+                // 创建标签页
+                Object.keys(defaultImages).forEach((category, index) => {
+                    const tab = document.createElement('div');
+                    tab.className = `library-tab ${index === 0 ? 'active' : ''}`;
+                    tab.textContent = category;
+                    tab.dataset.category = category;
+                    
+                    tab.addEventListener('click', function() {
+                        // 切换活动标签
+                        document.querySelectorAll('.library-tab').forEach(t => t.classList.remove('active'));
+                        this.classList.add('active');
+                        
+                        // 切换内容
+                        document.querySelectorAll('.library-content').forEach(c => c.classList.remove('active'));
+                        document.getElementById(`content-${this.dataset.category}`).classList.add('active');
+                    });
+                    
+                    libraryTabs.appendChild(tab);
+                    
+                    // 创建内容区
+                    const content = document.createElement('div');
+                    content.className = `library-content ${index === 0 ? 'active' : ''}`;
+                    content.id = `content-${category}`;
+                    
+                    const imagesGrid = document.createElement('div');
+                    imagesGrid.className = 'library-images';
+                    
+                    // 添加图片
+                    defaultImages[category].forEach(img => {
+                        const imgContainer = document.createElement('div');
+                        imgContainer.className = 'library-image';
+                        
+                        const imgEl = document.createElement('img');
+                        imgEl.src = img.url;
+                        imgEl.alt = img.name;
+                        
+                        const nameEl = document.createElement('div');
+                        nameEl.className = 'name';
+                        nameEl.textContent = img.name;
+                        
+                        imgContainer.appendChild(imgEl);
+                        imgContainer.appendChild(nameEl);
+                        
+                        imgContainer.addEventListener('click', function() {
+                            const uniqueId = Date.now() + Math.random().toString(36).substr(2, 9);
+                            addImageToCanvas(img.url, img.name, uniqueId);
+                        });
+                        
+                        // 触摸事件支持
+                        imgContainer.addEventListener('touchend', function(e) {
+                            e.preventDefault();
+                            const uniqueId = Date.now() + Math.random().toString(36).substr(2, 9);
+                            addImageToCanvas(img.url, img.name, uniqueId);
+                        }, { passive: false });
+                        
+                        imagesGrid.appendChild(imgContainer);
+                    });
+                    
+                    content.appendChild(imagesGrid);
+                    libraryContents.appendChild(content);
+                });
+            }
+            
+            // 创建对称线
+            function createGuideLines() {
+                removeGuideLines();
+                
+                const containerWidth = canvasContainer.offsetWidth;
+                const containerHeight = canvasContainer.offsetHeight;
+                
+                // 水平对称线
+                horizontalGuide = document.createElement('div');
+                horizontalGuide.className = 'guide-line horizontal';
+                horizontalGuide.style.top = `${containerHeight * guideY}px`;
+                canvasContainer.appendChild(horizontalGuide);
+                
+                // 垂直对称线
+                verticalGuide = document.createElement('div');
+                verticalGuide.className = 'guide-line vertical';
+                verticalGuide.style.left = `${containerWidth * guideX}px`;
+                canvasContainer.appendChild(verticalGuide);
+                
+                // 绑定拖动事件
+                bindGuideLineEvents(horizontalGuide, 'horizontal');
+                bindGuideLineEvents(verticalGuide, 'vertical');
+            }
+            
+            // 绑定对称线拖动事件
+            function bindGuideLineEvents(guide, type) {
+                guide.addEventListener('mousedown', startDragGuide);
+                guide.addEventListener('touchstart', touchStartDragGuide, { passive: false });
+                
+                function startDragGuide(e) {
+                    e.preventDefault();
+                    isDraggingGuide = true;
+                    
+                    startY = e.clientY;
+                    startX = e.clientX;
+                    
+                    document.addEventListener('mousemove', dragGuide);
+                    document.addEventListener('mouseup', endDragGuide);
+                }
+                
+                function touchStartDragGuide(e) {
+                    e.preventDefault();
+                    isDraggingGuide = true;
+                    
+                    const touch = e.touches[0];
+                    startY = touch.clientY;
+                    startX = touch.clientX;
+                    
+                    document.addEventListener('touchmove', touchDragGuide, { passive: false });
+                    document.addEventListener('touchend', touchEndDragGuide);
+                }
+                
+                function dragGuide(e) {
+                    if (!isDraggingGuide) return;
+                    e.preventDefault();
+                    handleDragGuide(e.clientX, e.clientY);
+                }
+                
+                function touchDragGuide(e) {
+                    if (!isDraggingGuide) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    handleDragGuide(touch.clientX, touch.clientY);
+                }
+                
+                function handleDragGuide(clientX, clientY) {
+                    const containerRect = canvasContainer.getBoundingClientRect();
+                    
+                    if (type === 'horizontal') {
+                        const newY = clientY - containerRect.top;
+                        const ratio = Math.max(0, Math.min(1, newY / containerRect.height));
+                        guideY = ratio;
+                        guide.style.top = `${containerRect.height * ratio}px`;
+                    } else {
+                        const newX = clientX - containerRect.left;
+                        const ratio = Math.max(0, Math.min(1, newX / containerRect.width));
+                        guideX = ratio;
+                        guide.style.left = `${containerRect.width * ratio}px`;
+                    }
+                }
+                
+                function endDragGuide() {
+                    isDraggingGuide = false;
+                    document.removeEventListener('mousemove', dragGuide);
+                    document.removeEventListener('mouseup', endDragGuide);
+                }
+                
+                function touchEndDragGuide() {
+                    isDraggingGuide = false;
+                    document.removeEventListener('touchmove', touchDragGuide);
+                    document.removeEventListener('touchend', touchEndDragGuide);
+                }
+            }
+            
+            // 移除对称线
+            function removeGuideLines() {
+                if (horizontalGuide) {
+                    horizontalGuide.remove();
+                    horizontalGuide = null;
+                }
+                if (verticalGuide) {
+                    verticalGuide.remove();
+                    verticalGuide = null;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
